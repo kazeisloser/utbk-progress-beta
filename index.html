@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UTBK Progress Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fdf2f4',
+                            100: '#fce7eb',
+                            200: '#f9d0d9',
+                            300: '#f5a8b8',
+                            400: '#ee7591',
+                            500: '#e34d6f',
+                            600: '#cf2d55',
+                            700: '#ae2145',
+                            800: '#911f3e',
+                            900: '#7c1e39',
+                        },
+                        neutral: {
+                            50: '#fafafa',
+                            100: '#f5f5f5',
+                            200: '#e5e5e5',
+                            300: '#d4d4d4',
+                            400: '#a3a3a3',
+                            500: '#9a9a9a',
+                            600: '#5c5c5c',
+                            700: '#525252',
+                            800: '#404040',
+                            900: '#262626',
+                        },
+                        rose: {
+                            50: '#fff5f7',
+                            100: '#ffe0e6',
+                            200: '#ffc7d1',
+                        },
+                        slate: {
+                            600: '#5c5c5c',
+                            700: '#4a4a4a',
+                            800: '#3d3d3d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fff5f7 0%, #ffe0e6 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+        
+        .glass-dark {
+            background: rgba(60, 60, 60, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.9; }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        .sidebar-item {
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(5px);
+        }
+        
+        .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.4);
+            border-left: 3px solid #e34d6f;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #e34d6f;
+            box-shadow: 0 0 0 3px rgba(227, 77, 111, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #e34d6f 0%, #cf2d55 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(227, 77, 111, 0.3);
+        }
+        
+        .subtest-card {
+            transition: all 0.3s ease;
+        }
+        
+        .subtest-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Hide scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(227, 77, 111, 0.3);
+            border-radius: 3px;
+        }
+        
+        .mobile-nav {
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            
+            .mobile-nav {
+                display: flex;
+            }
+            
+            .main-content {
+                margin-left: 0 !important;
+                padding-bottom: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splashScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-rose-50 to-rose-100">
+        <div class="text-center">
+            <div class="pulse-animation mb-6">
+                <svg class="w-24 h-24 mx-auto" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" stroke="#e34d6f" stroke-width="3" fill="rgba(227, 77, 111, 0.1)"/>
+                    <path d="M30 50 L45 65 L70 35" stroke="#e34d6f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="50" cy="15" r="5" fill="#e34d6f"/>
+                    <circle cx="85" cy="50" r="5" fill="#9a9a9a"/>
+                    <circle cx="50" cy="85" r="5" fill="#5c5c5c"/>
+                    <circle cx="15" cy="50" r="5" fill="#ffc7d1"/>
+                </svg>
+            </div>
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">UTBK Progress</h1>
+            <p class="text-neutral-500">Tracker & Predictor</p>
+            <div class="mt-8">
+                <div class="w-48 h-1 bg-rose-200 rounded-full mx-auto overflow-hidden">
+                    <div class="h-full bg-primary-500 rounded-full animate-pulse" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="fixed inset-0 z-40 flex items-center justify-center p-4 hidden" style="background: linear-gradient(135deg, #fff5f7 0%, #ffe0e6 100%);">
+        <div class="glass-card rounded-3xl p-8 w-full max-w-md slide-up">
+            <div class="text-center mb-8">
+                <svg class="w-16 h-16 mx-auto mb-4" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" stroke="#e34d6f" stroke-width="3" fill="rgba(227, 77, 111, 0.1)"/>
+                    <path d="M30 50 L45 65 L70 35" stroke="#e34d6f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <h2 class="text-2xl font-bold text-slate-800">Selamat Datang!</h2>
+                <p class="text-neutral-500 mt-2">Masukkan nama untuk memulai</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Nama Lengkap</label>
+                    <input type="text" id="userName" placeholder="Masukkan nama kamu" 
+                        class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                </div>
+                
+                <button onclick="handleLogin()" 
+                    class="btn-primary w-full py-3 rounded-xl text-white font-semibold mt-6">
+                    Mulai Perjalanan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Setup Screen (Target PTN) -->
+    <div id="setupScreen" class="fixed inset-0 z-30 overflow-y-auto hidden" style="background: linear-gradient(135deg, #fff5f7 0%, #ffe0e6 100%);">
+        <div class="min-h-screen flex items-center justify-center p-4 py-10">
+            <div class="glass-card rounded-3xl p-8 w-full max-w-lg slide-up">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800">Tentukan Targetmu</h2>
+                    <p class="text-neutral-500 mt-2">Pilih PTN dan jurusan impianmu</p>
+                </div>
+                
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Pilih PTN</label>
+                        <select id="targetPTN" onchange="updateJurusan()" 
+                            class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                            <option value="">Pilih Perguruan Tinggi Negeri</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Pilih Jurusan</label>
+                        <select id="targetJurusan" 
+                            class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                            <option value="">Pilih jurusan terlebih dahulu</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Target Nilai Rata-rata UTBK</label>
+                        <input type="number" id="targetScore" placeholder="Contoh: 650" min="0" max="1000"
+                            class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                    </div>
+                    
+                    <button onclick="handleSetup()" 
+                        class="btn-primary w-full py-3 rounded-xl text-white font-semibold mt-6">
+                        Simpan Target
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="mainApp" class="hidden">
+        <!-- Sidebar Desktop -->
+        <aside class="sidebar fixed left-0 top-0 h-full w-64 glass-dark text-white z-20">
+            <div class="p-6">
+                <div class="flex items-center gap-3 mb-10">
+                    <svg class="w-10 h-10" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" stroke="#e34d6f" stroke-width="3" fill="rgba(227, 77, 111, 0.2)"/>
+                        <path d="M30 50 L45 65 L70 35" stroke="#e34d6f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div>
+                        <h1 class="font-bold text-lg">UTBK Progress</h1>
+                        <p class="text-xs text-neutral-400">Tracker 2026</p>
+                    </div>
+                </div>
+                
+                <nav class="space-y-2">
+                    <a href="#" onclick="showPage('dashboard')" class="sidebar-item active flex items-center gap-3 px-4 py-3 rounded-xl" data-page="dashboard">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                        </svg>
+                        Dashboard
+                    </a>
+                    <a href="#" onclick="showPage('analysis')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl" data-page="analysis">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        Analisis Nilai
+                    </a>
+                    <a href="#" onclick="showPage('prediction')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl" data-page="prediction">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                        Prediksi Kampus
+                    </a>
+                    <a href="#" onclick="showPage('tryout')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl" data-page="tryout">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                        </svg>
+                        Input Try Out
+                    </a>
+                </nav>
+            </div>
+            
+            <div class="absolute bottom-0 left-0 right-0 p-6">
+                <div class="glass-card rounded-xl p-4 text-slate-800">
+                    <p class="text-xs text-neutral-500 mb-1">UTBK 2026</p>
+                    <p class="text-sm font-semibold" id="sidebarCountdown">Loading...</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="mobile-nav fixed bottom-0 left-0 right-0 glass-dark text-white z-20 px-2 py-3">
+            <div class="flex justify-around items-center">
+                <a href="#" onclick="showPage('dashboard')" class="flex flex-col items-center gap-1 px-3 py-1" data-page="dashboard">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                    </svg>
+                    <span class="text-xs">Home</span>
+                </a>
+                <a href="#" onclick="showPage('analysis')" class="flex flex-col items-center gap-1 px-3 py-1" data-page="analysis">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    <span class="text-xs">Analisis</span>
+                </a>
+                <a href="#" onclick="showPage('prediction')" class="flex flex-col items-center gap-1 px-3 py-1" data-page="prediction">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                    <span class="text-xs">Prediksi</span>
+                </a>
+                <a href="#" onclick="showPage('tryout')" class="flex flex-col items-center gap-1 px-3 py-1" data-page="tryout">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    <span class="text-xs">Input</span>
+                </a>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content ml-64 min-h-screen p-6">
+            <!-- Header -->
+            <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-slate-800" id="greetingText">Selamat Pagi, User!</h1>
+                    <p class="text-neutral-500 mt-1">Pantau progres UTBK-mu hari ini</p>
+                </div>
+                <div class="glass-card rounded-2xl px-6 py-4 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs text-neutral-500">Countdown UTBK 2026</p>
+                        <p class="text-xl font-bold text-slate-800" id="countdownText">Loading...</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Page -->
+            <div id="dashboardPage" class="page-content">
+                <!-- Stats Row -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-slate-800" id="totalTryout">0</p>
+                        <p class="text-sm text-neutral-500">Try Out Selesai</p>
+                    </div>
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-slate-800" id="avgScore">-</p>
+                        <p class="text-sm text-neutral-500">Rata-rata Skor</p>
+                    </div>
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-slate-800" id="highestScore">-</p>
+                        <p class="text-sm text-neutral-500">Skor Tertinggi</p>
+                    </div>
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-slate-800" id="progressTrend">-</p>
+                        <p class="text-sm text-neutral-500">Tren Progres</p>
+                    </div>
+                </div>
+
+                <!-- Chart & Target Section -->
+                <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Line Chart -->
+                    <div class="lg:col-span-2 glass-card rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-slate-800 mb-4">Tren Nilai Try Out</h3>
+                        <div class="relative h-64">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Target Card -->
+                    <div class="glass-card rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-slate-800 mb-4">Target Kampus</h3>
+                        <div class="text-center">
+                            <div class="relative inline-block mb-4">
+                                <svg class="progress-ring w-32 h-32" viewBox="0 0 120 120">
+                                    <circle cx="60" cy="60" r="52" stroke="#ffe0e6" stroke-width="12" fill="none"/>
+                                    <circle id="progressCircle" class="progress-ring-circle" cx="60" cy="60" r="52" stroke="#e34d6f" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"/>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-2xl font-bold text-slate-800" id="chancePercent">0%</span>
+                                </div>
+                            </div>
+                            <p class="text-sm text-neutral-500 mb-1">Peluang Lulus</p>
+                            <p class="font-semibold text-slate-800" id="targetJurusanDisplay">-</p>
+                            <p class="text-sm text-primary-600" id="targetPTNDisplay">-</p>
+                        </div>
+                        
+                        <div class="mt-6 pt-4 border-t border-rose-100">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm text-neutral-500">Gap Score</span>
+                                <span class="text-sm font-semibold text-slate-800" id="gapScore">-</span>
+                            </div>
+                            <div class="w-full bg-rose-100 rounded-full h-2">
+                                <div id="gapProgressBar" class="bg-primary-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <p class="text-xs text-neutral-500 mt-2" id="gapMessage">Masukkan nilai try out untuk melihat analisis</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subtest Scores -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Skor Subtest Terbaru</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="subtestCards">
+                        <div class="subtest-card glass-card rounded-2xl p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 mx-auto mb-3 flex items-center justify-center text-white font-bold">PU</div>
+                            <p class="text-xl font-bold text-slate-800">-</p>
+                            <p class="text-xs text-neutral-500">Penalaran Umum</p>
+                        </div>
+                        <div class="subtest-card glass-card rounded-2xl p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-rose-400 to-rose-600 mx-auto mb-3 flex items-center justify-center text-white font-bold">PPU</div>
+                            <p class="text-xl font-bold text-slate-800">-</p>
+                            <p class="text-xs text-neutral-500">Pengetahuan & Pemahaman Umum</p>
+                        </div>
+                        <div class="subtest-card glass-card rounded-2xl p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-neutral-400 to-neutral-600 mx-auto mb-3 flex items-center justify-center text-white font-bold">PBM</div>
+                            <p class="text-xl font-bold text-slate-800">-</p>
+                            <p class="text-xs text-neutral-500">Pemahaman Bacaan & Menulis</p>
+                        </div>
+                        <div class="subtest-card glass-card rounded-2xl p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-slate-500 to-slate-700 mx-auto mb-3 flex items-center justify-center text-white font-bold">PK</div>
+                            <p class="text-xl font-bold text-slate-800">-</p>
+                            <p class="text-xs text-neutral-500">Pengetahuan Kuantitatif</p>
+                        </div>
+                        <div class="subtest-card glass-card rounded-2xl p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary-300 to-primary-500 mx-auto mb-3 flex items-center justify-center text-white font-bold">LBI</div>
+                            <p class="text-xl font-bold text-slate-800">-</p>
+                            <p class="text-xs text-neutral-500">Literasi Bahasa Indonesia</p>
+                        </div>
+                        <div class="subtest-card glass-card rounded-2xl p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-rose-300 to-rose-500 mx-auto mb-3 flex items-center justify-center text-white font-bold">LBE</div>
+                            <p class="text-xl font-bold text-slate-800">-</p>
+                            <p class="text-xs text-neutral-500">Literasi Bahasa Inggris</p>
+                        </div>
+                        <div class="subtest-card glass-card rounded-2xl p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-neutral-500 to-neutral-700 mx-auto mb-3 flex items-center justify-center text-white font-bold">PM</div>
+                            <p class="text-xl font-bold text-slate-800">-</p>
+                            <p class="text-xs text-neutral-500">Penalaran Matematika</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Page -->
+            <div id="analysisPage" class="page-content hidden">
+                <div class="glass-card rounded-2xl p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Analisis Detail per Subtest</h3>
+                    <div class="space-y-4" id="analysisDetails">
+                        <p class="text-neutral-500 text-center py-8">Belum ada data try out. Silakan input nilai try out terlebih dahulu.</p>
+                    </div>
+                </div>
+                
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Rekomendasi Fokus Belajar</h3>
+                    <div id="studyRecommendations">
+                        <p class="text-neutral-500 text-center py-8">Rekomendasi akan muncul setelah Anda memasukkan nilai try out.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prediction Page -->
+            <div id="predictionPage" class="page-content hidden">
+                <div class="glass-card rounded-2xl p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-6">Hitung Prediksi Kelulusan</h3>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Pilih PTN</label>
+                            <select id="predPTN" onchange="updatePredJurusan()" 
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                                <option value="">Pilih PTN</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Pilih Jurusan</label>
+                            <select id="predJurusan" 
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                                <option value="">Pilih jurusan</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Nilai Rata-rata UTBK Prediksi</label>
+                        <input type="number" id="predScore" placeholder="Masukkan nilai prediksi (0-1000)" min="0" max="1000"
+                            class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                    </div>
+                    
+                    <button onclick="calculatePrediction()" 
+                        class="btn-primary px-8 py-3 rounded-xl text-white font-semibold mt-6">
+                        Hitung Prediksi
+                    </button>
+                </div>
+                
+                <div id="predictionResult" class="hidden">
+                    <div class="glass-card rounded-2xl p-6">
+                        <div class="text-center">
+                            <h4 class="text-lg font-semibold text-slate-800 mb-2" id="predResultTitle">Hasil Prediksi</h4>
+                            <div class="relative inline-block my-6">
+                                <svg class="progress-ring w-40 h-40" viewBox="0 0 120 120">
+                                    <circle cx="60" cy="60" r="52" stroke="#ffe0e6" stroke-width="12" fill="none"/>
+                                    <circle id="predProgressCircle" class="progress-ring-circle" cx="60" cy="60" r="52" stroke="#e34d6f" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"/>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-3xl font-bold text-slate-800" id="predChancePercent">0%</span>
+                                </div>
+                            </div>
+                            <p class="text-neutral-500" id="predMessage">-</p>
+                        </div>
+                        
+                        <div class="mt-6 pt-4 border-t border-rose-100">
+                            <h5 class="font-semibold text-slate-800 mb-3">Analisis Celah (Gap Analysis)</h5>
+                            <div class="space-y-3" id="predGapAnalysis">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Try Out Page -->
+            <div id="tryoutPage" class="page-content hidden">
+                <div class="glass-card rounded-2xl p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-6">Input Nilai Try Out Baru</h3>
+                    
+                    <div class="grid md:grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Nama Try Out</label>
+                            <input type="text" id="tryoutName" placeholder="Contoh: TO Ruangguru #3" 
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Tanggal</label>
+                            <input type="date" id="tryoutDate" 
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Penalaran Umum</label>
+                            <input type="number" id="scorePU" placeholder="0-1000" min="0" max="1000"
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">PPU</label>
+                            <input type="number" id="scorePPU" placeholder="0-1000" min="0" max="1000"
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">PBM</label>
+                            <input type="number" id="scorePBM" placeholder="0-1000" min="0" max="1000"
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">PK</label>
+                            <input type="number" id="scorePK" placeholder="0-1000" min="0" max="1000"
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Literasi B. Indo</label>
+                            <input type="number" id="scoreLBI" placeholder="0-1000" min="0" max="1000"
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Literasi B. Ing</label>
+                            <input type="number" id="scoreLBE" placeholder="0-1000" min="0" max="1000"
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Penalaran Mat</label>
+                            <input type="number" id="scorePM" placeholder="0-1000" min="0" max="1000"
+                                class="w-full px-4 py-3 rounded-xl border border-rose-200 bg-white/50 focus:bg-white transition-all">
+                        </div>
+                    </div>
+                    
+                    <button onclick="saveTryout()" 
+                        class="btn-primary px-8 py-3 rounded-xl text-white font-semibold">
+                        Simpan Try Out
+                    </button>
+                </div>
+                
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Riwayat Try Out</h3>
+                    <div id="tryoutHistory" class="space-y-3">
+                        <p class="text-neutral-500 text-center py-8">Belum ada riwayat try out.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Data PTN Indonesia dengan passing grade (dalam skala 1000)
+        const ptnData = {
+            "Universitas Indonesia": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 750, quota: 80 },
+                    "Kedokteran Gigi": { passingGrade: 720, quota: 60 },
+                    "Farmasi": { passingGrade: 680, quota: 100 },
+                    "Teknik Informatika": { passingGrade: 700, quota: 80 },
+                    "Teknik Elektro": { passingGrade: 680, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 650, quota: 80 },
+                    "Teknik Mesin": { passingGrade: 660, quota: 70 },
+                    "Teknik Kimia": { passingGrade: 670, quota: 60 },
+                    "Arsitektur": { passingGrade: 660, quota: 50 },
+                    "Ilmu Komputer": { passingGrade: 690, quota: 90 },
+                    "Sistem Informasi": { passingGrade: 670, quota: 70 },
+                    "Hukum": { passingGrade: 680, quota: 150 },
+                    "Psikologi": { passingGrade: 700, quota: 80 },
+                    "Akuntansi": { passingGrade: 690, quota: 100 },
+                    "Manajemen": { passingGrade: 680, quota: 120 },
+                    "Ekonomi Pembangunan": { passingGrade: 650, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 670, quota: 90 },
+                    "Administrasi Negara": { passingGrade: 640, quota: 80 },
+                    "Administrasi Bisnis": { passingGrade: 650, quota: 70 },
+                    "Hubungan Internasional": { passingGrade: 680, quota: 60 },
+                    "Ilmu Politik": { passingGrade: 630, quota: 70 },
+                    "Sosiologi": { passingGrade: 620, quota: 60 },
+                    "Antropologi": { passingGrade: 600, quota: 50 },
+                    "Sastra Inggris": { passingGrade: 640, quota: 70 },
+                    "Sastra Indonesia": { passingGrade: 600, quota: 60 },
+                    "Sejarah": { passingGrade: 580, quota: 50 },
+                    "Filsafat": { passingGrade: 590, quota: 40 },
+                    "Biologi": { passingGrade: 620, quota: 70 },
+                    "Kimia": { passingGrade: 630, quota: 60 },
+                    "Fisika": { passingGrade: 640, quota: 50 },
+                    "Matematika": { passingGrade: 650, quota: 60 },
+                    "Geografi": { passingGrade: 610, quota: 50 },
+                    "Kesehatan Masyarakat": { passingGrade: 660, quota: 100 },
+                    "Ilmu Gizi": { passingGrade: 650, quota: 60 },
+                    "Keperawatan": { passingGrade: 640, quota: 80 }
+                }
+            },
+            "Institut Teknologi Bandung": {
+                jurusan: {
+                    "Teknik Informatika": { passingGrade: 730, quota: 100 },
+                    "Teknik Elektro": { passingGrade: 710, quota: 120 },
+                    "Teknik Mesin": { passingGrade: 700, quota: 100 },
+                    "Teknik Sipil": { passingGrade: 680, quota: 100 },
+                    "Teknik Kimia": { passingGrade: 690, quota: 80 },
+                    "Teknik Fisika": { passingGrade: 680, quota: 70 },
+                    "Teknik Industri": { passingGrade: 700, quota: 80 },
+                    "Teknik Lingkungan": { passingGrade: 650, quota: 60 },
+                    "Teknik Pertambangan": { passingGrade: 660, quota: 70 },
+                    "Teknik Perminyakan": { passingGrade: 670, quota: 50 },
+                    "Teknik Geologi": { passingGrade: 660, quota: 60 },
+                    "Teknik Geodesi": { passingGrade: 640, quota: 50 },
+                    "Arsitektur": { passingGrade: 700, quota: 60 },
+                    "Matematika": { passingGrade: 680, quota: 80 },
+                    "Fisika": { passingGrade: 670, quota: 70 },
+                    "Kimia": { passingGrade: 660, quota: 60 },
+                    "Astronomi": { passingGrade: 650, quota: 30 },
+                    "Biologi": { passingGrade: 640, quota: 50 },
+                    "Farmasi": { passingGrade: 700, quota: 80 },
+                    "Desain Komunikasi Visual": { passingGrade: 680, quota: 40 },
+                    "Desain Interior": { passingGrade: 660, quota: 35 },
+                    "Desain Produk": { passingGrade: 670, quota: 40 },
+                    "Seni Rupa": { passingGrade: 620, quota: 30 },
+                    "Manajemen": { passingGrade: 680, quota: 70 },
+                    "Kewirausahaan": { passingGrade: 650, quota: 40 }
+                }
+            },
+            "Universitas Gadjah Mada": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 740, quota: 100 },
+                    "Kedokteran Gigi": { passingGrade: 710, quota: 70 },
+                    "Farmasi": { passingGrade: 670, quota: 100 },
+                    "Teknik Elektro": { passingGrade: 670, quota: 80 },
+                    "Teknik Mesin": { passingGrade: 660, quota: 80 },
+                    "Teknik Sipil": { passingGrade: 650, quota: 90 },
+                    "Teknik Kimia": { passingGrade: 660, quota: 70 },
+                    "Teknik Industri": { passingGrade: 680, quota: 70 },
+                    "Teknik Informatika": { passingGrade: 690, quota: 80 },
+                    "Arsitektur": { passingGrade: 660, quota: 50 },
+                    "Ilmu Komputer": { passingGrade: 680, quota: 80 },
+                    "Hukum": { passingGrade: 680, quota: 200 },
+                    "Psikologi": { passingGrade: 690, quota: 100 },
+                    "Akuntansi": { passingGrade: 680, quota: 120 },
+                    "Manajemen": { passingGrade: 670, quota: 150 },
+                    "Ekonomi Pembangunan": { passingGrade: 650, quota: 100 },
+                    "Ilmu Komunikasi": { passingGrade: 660, quota: 100 },
+                    "Hubungan Internasional": { passingGrade: 680, quota: 80 },
+                    "Administrasi Publik": { passingGrade: 640, quota: 80 },
+                    "Sosiologi": { passingGrade: 620, quota: 70 },
+                    "Sastra Inggris": { passingGrade: 640, quota: 80 },
+                    "Biologi": { passingGrade: 620, quota: 80 },
+                    "Kimia": { passingGrade: 630, quota: 70 },
+                    "Fisika": { passingGrade: 640, quota: 60 },
+                    "Matematika": { passingGrade: 650, quota: 70 },
+                    "Kedokteran Hewan": { passingGrade: 660, quota: 80 },
+                    "Pertanian": { passingGrade: 580, quota: 120 },
+                    "Teknologi Pangan": { passingGrade: 620, quota: 70 },
+                    "Peternakan": { passingGrade: 570, quota: 100 },
+                    "Kehutanan": { passingGrade: 560, quota: 80 },
+                    "Geografi": { passingGrade: 610, quota: 60 }
+                }
+            },
+            "Universitas Airlangga": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 730, quota: 100 },
+                    "Kedokteran Gigi": { passingGrade: 700, quota: 70 },
+                    "Farmasi": { passingGrade: 680, quota: 120 },
+                    "Keperawatan": { passingGrade: 630, quota: 100 },
+                    "Kesehatan Masyarakat": { passingGrade: 640, quota: 80 },
+                    "Kedokteran Hewan": { passingGrade: 650, quota: 80 },
+                    "Psikologi": { passingGrade: 680, quota: 100 },
+                    "Hukum": { passingGrade: 660, quota: 200 },
+                    "Akuntansi": { passingGrade: 670, quota: 120 },
+                    "Manajemen": { passingGrade: 660, quota: 150 },
+                    "Ekonomi Pembangunan": { passingGrade: 640, quota: 100 },
+                    "Ilmu Komunikasi": { passingGrade: 650, quota: 100 },
+                    "Hubungan Internasional": { passingGrade: 660, quota: 60 },
+                    "Administrasi Negara": { passingGrade: 630, quota: 80 },
+                    "Sosiologi": { passingGrade: 610, quota: 70 },
+                    "Ilmu Politik": { passingGrade: 620, quota: 60 },
+                    "Sastra Inggris": { passingGrade: 630, quota: 80 },
+                    "Sastra Indonesia": { passingGrade: 590, quota: 60 },
+                    "Biologi": { passingGrade: 610, quota: 70 },
+                    "Kimia": { passingGrade: 620, quota: 60 },
+                    "Fisika": { passingGrade: 630, quota: 50 },
+                    "Matematika": { passingGrade: 640, quota: 60 },
+                    "Sistem Informasi": { passingGrade: 650, quota: 70 },
+                    "Teknik Informatika": { passingGrade: 670, quota: 80 },
+                    "Teknik Biomedis": { passingGrade: 660, quota: 40 },
+                    "Teknik Lingkungan": { passingGrade: 620, quota: 50 },
+                    "Perikanan": { passingGrade: 560, quota: 80 },
+                    "Ilmu Gizi": { passingGrade: 640, quota: 60 }
+                }
+            },
+            "Institut Pertanian Bogor": {
+                jurusan: {
+                    "Kedokteran Hewan": { passingGrade: 680, quota: 100 },
+                    "Teknologi Pangan": { passingGrade: 650, quota: 80 },
+                    "Teknik Komputer": { passingGrade: 660, quota: 60 },
+                    "Ilmu Komputer": { passingGrade: 670, quota: 80 },
+                    "Statistika": { passingGrade: 660, quota: 70 },
+                    "Matematika": { passingGrade: 640, quota: 60 },
+                    "Biologi": { passingGrade: 620, quota: 70 },
+                    "Kimia": { passingGrade: 630, quota: 60 },
+                    "Fisika": { passingGrade: 620, quota: 50 },
+                    "Biokimia": { passingGrade: 640, quota: 50 },
+                    "Agribisnis": { passingGrade: 620, quota: 100 },
+                    "Agroteknologi": { passingGrade: 600, quota: 120 },
+                    "Manajemen": { passingGrade: 650, quota: 80 },
+                    "Ekonomi Pembangunan": { passingGrade: 630, quota: 70 },
+                    "Ilmu Gizi": { passingGrade: 660, quota: 60 },
+                    "Teknik Sipil": { passingGrade: 640, quota: 70 },
+                    "Teknik Mesin": { passingGrade: 630, quota: 60 },
+                    "Arsitektur Lanskap": { passingGrade: 620, quota: 40 },
+                    "Kehutanan": { passingGrade: 580, quota: 100 },
+                    "Budidaya Perairan": { passingGrade: 560, quota: 80 },
+                    "Teknologi Hasil Perikanan": { passingGrade: 570, quota: 60 },
+                    "Komunikasi": { passingGrade: 640, quota: 60 },
+                    "Meteorologi": { passingGrade: 630, quota: 40 },
+                    "Geofisika": { passingGrade: 620, quota: 40 }
+                }
+            },
+            "Institut Teknologi Sepuluh Nopember": {
+                jurusan: {
+                    "Teknik Informatika": { passingGrade: 700, quota: 100 },
+                    "Teknik Elektro": { passingGrade: 680, quota: 120 },
+                    "Teknik Mesin": { passingGrade: 670, quota: 120 },
+                    "Teknik Sipil": { passingGrade: 650, quota: 100 },
+                    "Teknik Kimia": { passingGrade: 660, quota: 80 },
+                    "Teknik Industri": { passingGrade: 680, quota: 80 },
+                    "Teknik Fisika": { passingGrade: 650, quota: 60 },
+                    "Teknik Lingkungan": { passingGrade: 620, quota: 60 },
+                    "Teknik Perkapalan": { passingGrade: 660, quota: 80 },
+                    "Teknik Kelautan": { passingGrade: 640, quota: 60 },
+                    "Teknik Material": { passingGrade: 630, quota: 50 },
+                    "Sistem Informasi": { passingGrade: 670, quota: 80 },
+                    "Arsitektur": { passingGrade: 650, quota: 50 },
+                    "Desain Produk": { passingGrade: 640, quota: 40 },
+                    "Desain Interior": { passingGrade: 630, quota: 35 },
+                    "Matematika": { passingGrade: 650, quota: 60 },
+                    "Fisika": { passingGrade: 640, quota: 50 },
+                    "Kimia": { passingGrade: 630, quota: 50 },
+                    "Biologi": { passingGrade: 610, quota: 50 },
+                    "Statistika": { passingGrade: 660, quota: 60 },
+                    "Manajemen Bisnis": { passingGrade: 650, quota: 60 },
+                    "Perencanaan Wilayah dan Kota": { passingGrade: 620, quota: 50 }
+                }
+            },
+            "Universitas Diponegoro": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 710, quota: 100 },
+                    "Kedokteran Gigi": { passingGrade: 680, quota: 60 },
+                    "Farmasi": { passingGrade: 650, quota: 80 },
+                    "Teknik Elektro": { passingGrade: 640, quota: 80 },
+                    "Teknik Mesin": { passingGrade: 630, quota: 80 },
+                    "Teknik Sipil": { passingGrade: 620, quota: 100 },
+                    "Teknik Kimia": { passingGrade: 640, quota: 70 },
+                    "Teknik Industri": { passingGrade: 650, quota: 60 },
+                    "Teknik Informatika": { passingGrade: 660, quota: 70 },
+                    "Arsitektur": { passingGrade: 630, quota: 50 },
+                    "Hukum": { passingGrade: 650, quota: 200 },
+                    "Psikologi": { passingGrade: 660, quota: 80 },
+                    "Akuntansi": { passingGrade: 650, quota: 100 },
+                    "Manajemen": { passingGrade: 640, quota: 120 },
+                    "Ekonomi Pembangunan": { passingGrade: 620, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 640, quota: 80 },
+                    "Administrasi Publik": { passingGrade: 610, quota: 80 },
+                    "Hubungan Internasional": { passingGrade: 650, quota: 60 },
+                    "Ilmu Pemerintahan": { passingGrade: 620, quota: 70 },
+                    "Sastra Inggris": { passingGrade: 620, quota: 70 },
+                    "Biologi": { passingGrade: 600, quota: 60 },
+                    "Kimia": { passingGrade: 610, quota: 50 },
+                    "Fisika": { passingGrade: 620, quota: 50 },
+                    "Matematika": { passingGrade: 630, quota: 60 },
+                    "Kesehatan Masyarakat": { passingGrade: 630, quota: 80 },
+                    "Keperawatan": { passingGrade: 610, quota: 70 },
+                    "Perikanan": { passingGrade: 560, quota: 100 },
+                    "Peternakan": { passingGrade: 550, quota: 80 }
+                }
+            },
+            "Universitas Padjadjaran": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 720, quota: 120 },
+                    "Kedokteran Gigi": { passingGrade: 690, quota: 70 },
+                    "Farmasi": { passingGrade: 660, quota: 100 },
+                    "Psikologi": { passingGrade: 680, quota: 100 },
+                    "Hukum": { passingGrade: 660, quota: 200 },
+                    "Akuntansi": { passingGrade: 660, quota: 100 },
+                    "Manajemen": { passingGrade: 650, quota: 120 },
+                    "Ekonomi Pembangunan": { passingGrade: 630, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 660, quota: 120 },
+                    "Hubungan Internasional": { passingGrade: 670, quota: 80 },
+                    "Administrasi Publik": { passingGrade: 620, quota: 80 },
+                    "Administrasi Bisnis": { passingGrade: 630, quota: 70 },
+                    "Ilmu Pemerintahan": { passingGrade: 620, quota: 60 },
+                    "Sastra Inggris": { passingGrade: 630, quota: 80 },
+                    "Sastra Jepang": { passingGrade: 620, quota: 50 },
+                    "Biologi": { passingGrade: 610, quota: 60 },
+                    "Kimia": { passingGrade: 620, quota: 50 },
+                    "Fisika": { passingGrade: 630, quota: 50 },
+                    "Matematika": { passingGrade: 640, quota: 60 },
+                    "Statistika": { passingGrade: 650, quota: 60 },
+                    "Geologi": { passingGrade: 620, quota: 50 },
+                    "Teknik Informatika": { passingGrade: 670, quota: 60 },
+                    "Teknik Geologi": { passingGrade: 630, quota: 50 },
+                    "Kesehatan Masyarakat": { passingGrade: 640, quota: 80 },
+                    "Keperawatan": { passingGrade: 620, quota: 80 },
+                    "Ilmu Gizi": { passingGrade: 630, quota: 60 },
+                    "Perikanan": { passingGrade: 560, quota: 80 },
+                    "Peternakan": { passingGrade: 550, quota: 80 }
+                }
+            },
+            "Universitas Brawijaya": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 700, quota: 100 },
+                    "Kedokteran Gigi": { passingGrade: 670, quota: 60 },
+                    "Farmasi": { passingGrade: 640, quota: 80 },
+                    "Teknik Elektro": { passingGrade: 630, quota: 80 },
+                    "Teknik Mesin": { passingGrade: 620, quota: 100 },
+                    "Teknik Sipil": { passingGrade: 610, quota: 100 },
+                    "Teknik Informatika": { passingGrade: 650, quota: 80 },
+                    "Teknik Industri": { passingGrade: 640, quota: 60 },
+                    "Arsitektur": { passingGrade: 620, quota: 50 },
+                    "Hukum": { passingGrade: 640, quota: 200 },
+                    "Psikologi": { passingGrade: 650, quota: 80 },
+                    "Akuntansi": { passingGrade: 640, quota: 120 },
+                    "Manajemen": { passingGrade: 630, quota: 150 },
+                    "Ekonomi Pembangunan": { passingGrade: 610, quota: 100 },
+                    "Ilmu Komunikasi": { passingGrade: 630, quota: 100 },
+                    "Administrasi Publik": { passingGrade: 610, quota: 100 },
+                    "Administrasi Bisnis": { passingGrade: 620, quota: 80 },
+                    "Hubungan Internasional": { passingGrade: 640, quota: 60 },
+                    "Ilmu Politik": { passingGrade: 600, quota: 60 },
+                    "Sosiologi": { passingGrade: 590, quota: 70 },
+                    "Sastra Inggris": { passingGrade: 610, quota: 80 },
+                    "Sastra Jepang": { passingGrade: 600, quota: 50 },
+                    "Biologi": { passingGrade: 590, quota: 60 },
+                    "Kimia": { passingGrade: 600, quota: 50 },
+                    "Fisika": { passingGrade: 610, quota: 50 },
+                    "Matematika": { passingGrade: 620, quota: 60 },
+                    "Ilmu Komputer": { passingGrade: 640, quota: 70 },
+                    "Kesehatan Masyarakat": { passingGrade: 620, quota: 80 },
+                    "Ilmu Gizi": { passingGrade: 610, quota: 60 },
+                    "Kedokteran Hewan": { passingGrade: 640, quota: 80 },
+                    "Pertanian": { passingGrade: 560, quota: 150 },
+                    "Agribisnis": { passingGrade: 590, quota: 100 },
+                    "Peternakan": { passingGrade: 550, quota: 100 },
+                    "Perikanan": { passingGrade: 550, quota: 100 }
+                }
+            },
+            "Universitas Hasanuddin": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 690, quota: 100 },
+                    "Kedokteran Gigi": { passingGrade: 660, quota: 60 },
+                    "Farmasi": { passingGrade: 620, quota: 80 },
+                    "Teknik Elektro": { passingGrade: 600, quota: 70 },
+                    "Teknik Mesin": { passingGrade: 590, quota: 80 },
+                    "Teknik Sipil": { passingGrade: 580, quota: 100 },
+                    "Teknik Informatika": { passingGrade: 620, quota: 60 },
+                    "Teknik Industri": { passingGrade: 610, quota: 50 },
+                    "Arsitektur": { passingGrade: 600, quota: 50 },
+                    "Hukum": { passingGrade: 630, quota: 200 },
+                    "Psikologi": { passingGrade: 640, quota: 60 },
+                    "Akuntansi": { passingGrade: 620, quota: 100 },
+                    "Manajemen": { passingGrade: 610, quota: 120 },
+                    "Ekonomi Pembangunan": { passingGrade: 590, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 620, quota: 80 },
+                    "Administrasi Publik": { passingGrade: 590, quota: 80 },
+                    "Hubungan Internasional": { passingGrade: 620, quota: 50 },
+                    "Ilmu Politik": { passingGrade: 580, quota: 60 },
+                    "Sastra Inggris": { passingGrade: 600, quota: 70 },
+                    "Biologi": { passingGrade: 570, quota: 60 },
+                    "Kimia": { passingGrade: 580, quota: 50 },
+                    "Fisika": { passingGrade: 590, quota: 50 },
+                    "Matematika": { passingGrade: 600, quota: 60 },
+                    "Kesehatan Masyarakat": { passingGrade: 600, quota: 100 },
+                    "Keperawatan": { passingGrade: 580, quota: 80 },
+                    "Kedokteran Hewan": { passingGrade: 620, quota: 60 },
+                    "Pertanian": { passingGrade: 540, quota: 120 },
+                    "Peternakan": { passingGrade: 530, quota: 80 },
+                    "Perikanan": { passingGrade: 530, quota: 100 },
+                    "Kehutanan": { passingGrade: 520, quota: 80 }
+                }
+            },
+            "Universitas Sumatera Utara": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 680, quota: 100 },
+                    "Kedokteran Gigi": { passingGrade: 650, quota: 60 },
+                    "Farmasi": { passingGrade: 610, quota: 80 },
+                    "Teknik Elektro": { passingGrade: 590, quota: 80 },
+                    "Teknik Mesin": { passingGrade: 580, quota: 100 },
+                    "Teknik Sipil": { passingGrade: 570, quota: 100 },
+                    "Teknik Kimia": { passingGrade: 590, quota: 60 },
+                    "Teknik Informatika": { passingGrade: 610, quota: 60 },
+                    "Arsitektur": { passingGrade: 590, quota: 50 },
+                    "Hukum": { passingGrade: 620, quota: 200 },
+                    "Psikologi": { passingGrade: 630, quota: 60 },
+                    "Akuntansi": { passingGrade: 610, quota: 100 },
+                    "Manajemen": { passingGrade: 600, quota: 120 },
+                    "Ekonomi Pembangunan": { passingGrade: 580, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 610, quota: 70 },
+                    "Administrasi Publik": { passingGrade: 580, quota: 80 },
+                    "Ilmu Politik": { passingGrade: 570, quota: 60 },
+                    "Sastra Inggris": { passingGrade: 590, quota: 70 },
+                    "Biologi": { passingGrade: 560, quota: 60 },
+                    "Kimia": { passingGrade: 570, quota: 50 },
+                    "Fisika": { passingGrade: 580, quota: 50 },
+                    "Matematika": { passingGrade: 590, quota: 60 },
+                    "Kesehatan Masyarakat": { passingGrade: 590, quota: 100 },
+                    "Keperawatan": { passingGrade: 570, quota: 80 },
+                    "Pertanian": { passingGrade: 530, quota: 150 },
+                    "Peternakan": { passingGrade: 520, quota: 80 },
+                    "Kehutanan": { passingGrade: 510, quota: 80 }
+                }
+            },
+            "Universitas Andalas": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 670, quota: 80 },
+                    "Kedokteran Gigi": { passingGrade: 640, quota: 50 },
+                    "Farmasi": { passingGrade: 600, quota: 70 },
+                    "Teknik Elektro": { passingGrade: 580, quota: 60 },
+                    "Teknik Mesin": { passingGrade: 570, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 560, quota: 80 },
+                    "Teknik Informatika": { passingGrade: 600, quota: 50 },
+                    "Hukum": { passingGrade: 610, quota: 150 },
+                    "Psikologi": { passingGrade: 620, quota: 50 },
+                    "Akuntansi": { passingGrade: 600, quota: 80 },
+                    "Manajemen": { passingGrade: 590, quota: 100 },
+                    "Ekonomi Pembangunan": { passingGrade: 570, quota: 70 },
+                    "Ilmu Komunikasi": { passingGrade: 600, quota: 60 },
+                    "Administrasi Publik": { passingGrade: 570, quota: 60 },
+                    "Hubungan Internasional": { passingGrade: 600, quota: 40 },
+                    "Sastra Inggris": { passingGrade: 580, quota: 60 },
+                    "Biologi": { passingGrade: 550, quota: 50 },
+                    "Kimia": { passingGrade: 560, quota: 40 },
+                    "Fisika": { passingGrade: 570, quota: 40 },
+                    "Matematika": { passingGrade: 580, quota: 50 },
+                    "Kesehatan Masyarakat": { passingGrade: 580, quota: 80 },
+                    "Keperawatan": { passingGrade: 560, quota: 60 },
+                    "Pertanian": { passingGrade: 520, quota: 120 },
+                    "Peternakan": { passingGrade: 510, quota: 70 }
+                }
+            },
+            "Universitas Sebelas Maret": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 680, quota: 80 },
+                    "Farmasi": { passingGrade: 620, quota: 70 },
+                    "Teknik Elektro": { passingGrade: 600, quota: 70 },
+                    "Teknik Mesin": { passingGrade: 590, quota: 80 },
+                    "Teknik Sipil": { passingGrade: 580, quota: 90 },
+                    "Teknik Informatika": { passingGrade: 620, quota: 60 },
+                    "Teknik Industri": { passingGrade: 610, quota: 50 },
+                    "Arsitektur": { passingGrade: 600, quota: 40 },
+                    "Hukum": { passingGrade: 620, quota: 180 },
+                    "Psikologi": { passingGrade: 630, quota: 60 },
+                    "Akuntansi": { passingGrade: 620, quota: 100 },
+                    "Manajemen": { passingGrade: 610, quota: 120 },
+                    "Ekonomi Pembangunan": { passingGrade: 590, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 620, quota: 80 },
+                    "Administrasi Publik": { passingGrade: 590, quota: 80 },
+                    "Hubungan Internasional": { passingGrade: 610, quota: 50 },
+                    "Sastra Inggris": { passingGrade: 600, quota: 70 },
+                    "PGSD": { passingGrade: 580, quota: 150 },
+                    "Pendidikan Matematika": { passingGrade: 590, quota: 60 },
+                    "Biologi": { passingGrade: 560, quota: 50 },
+                    "Kimia": { passingGrade: 570, quota: 40 },
+                    "Fisika": { passingGrade: 580, quota: 40 },
+                    "Matematika": { passingGrade: 590, quota: 50 },
+                    "Pertanian": { passingGrade: 530, quota: 100 }
+                }
+            },
+            "Universitas Negeri Yogyakarta": {
+                jurusan: {
+                    "Pendidikan Dokter": { passingGrade: 650, quota: 50 },
+                    "Psikologi": { passingGrade: 640, quota: 60 },
+                    "Pendidikan Matematika": { passingGrade: 610, quota: 80 },
+                    "Pendidikan Fisika": { passingGrade: 590, quota: 60 },
+                    "Pendidikan Kimia": { passingGrade: 580, quota: 50 },
+                    "Pendidikan Biologi": { passingGrade: 580, quota: 60 },
+                    "Pendidikan Bahasa Inggris": { passingGrade: 620, quota: 80 },
+                    "Pendidikan Bahasa Indonesia": { passingGrade: 590, quota: 70 },
+                    "PGSD": { passingGrade: 600, quota: 200 },
+                    "Pendidikan Ekonomi": { passingGrade: 580, quota: 60 },
+                    "Bimbingan Konseling": { passingGrade: 600, quota: 60 },
+                    "Manajemen": { passingGrade: 620, quota: 80 },
+                    "Akuntansi": { passingGrade: 630, quota: 70 },
+                    "Teknik Informatika": { passingGrade: 640, quota: 50 },
+                    "Teknik Elektro": { passingGrade: 600, quota: 50 },
+                    "Teknik Mesin": { passingGrade: 590, quota: 60 },
+                    "Teknik Sipil": { passingGrade: 580, quota: 70 },
+                    "Ilmu Keolahragaan": { passingGrade: 560, quota: 100 },
+                    "Pendidikan Seni Rupa": { passingGrade: 550, quota: 50 },
+                    "Pendidikan Musik": { passingGrade: 540, quota: 40 }
+                }
+            },
+            "Universitas Negeri Malang": {
+                jurusan: {
+                    "Psikologi": { passingGrade: 620, quota: 60 },
+                    "Pendidikan Matematika": { passingGrade: 600, quota: 80 },
+                    "Pendidikan Fisika": { passingGrade: 580, quota: 60 },
+                    "Pendidikan Kimia": { passingGrade: 570, quota: 50 },
+                    "Pendidikan Biologi": { passingGrade: 570, quota: 60 },
+                    "Pendidikan Bahasa Inggris": { passingGrade: 610, quota: 100 },
+                    "Pendidikan Bahasa Indonesia": { passingGrade: 580, quota: 80 },
+                    "PGSD": { passingGrade: 590, quota: 200 },
+                    "Bimbingan Konseling": { passingGrade: 590, quota: 60 },
+                    "Manajemen": { passingGrade: 610, quota: 80 },
+                    "Akuntansi": { passingGrade: 620, quota: 70 },
+                    "Ekonomi Pembangunan": { passingGrade: 580, quota: 60 },
+                    "Teknik Informatika": { passingGrade: 630, quota: 50 },
+                    "Teknik Elektro": { passingGrade: 590, quota: 60 },
+                    "Teknik Mesin": { passingGrade: 580, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 570, quota: 80 },
+                    "Sastra Inggris": { passingGrade: 590, quota: 60 },
+                    "Ilmu Keolahragaan": { passingGrade: 550, quota: 100 }
+                }
+            },
+            "Universitas Jenderal Soedirman": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 660, quota: 80 },
+                    "Farmasi": { passingGrade: 600, quota: 60 },
+                    "Teknik Elektro": { passingGrade: 570, quota: 60 },
+                    "Teknik Mesin": { passingGrade: 560, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 550, quota: 80 },
+                    "Teknik Informatika": { passingGrade: 590, quota: 50 },
+                    "Hukum": { passingGrade: 600, quota: 150 },
+                    "Akuntansi": { passingGrade: 590, quota: 80 },
+                    "Manajemen": { passingGrade: 580, quota: 100 },
+                    "Ekonomi Pembangunan": { passingGrade: 560, quota: 70 },
+                    "Ilmu Komunikasi": { passingGrade: 590, quota: 60 },
+                    "Administrasi Publik": { passingGrade: 560, quota: 70 },
+                    "Hubungan Internasional": { passingGrade: 580, quota: 40 },
+                    "Biologi": { passingGrade: 530, quota: 50 },
+                    "Kimia": { passingGrade: 540, quota: 40 },
+                    "Matematika": { passingGrade: 560, quota: 50 },
+                    "Kesehatan Masyarakat": { passingGrade: 570, quota: 80 },
+                    "Keperawatan": { passingGrade: 550, quota: 60 },
+                    "Pertanian": { passingGrade: 500, quota: 120 },
+                    "Peternakan": { passingGrade: 490, quota: 80 },
+                    "Perikanan": { passingGrade: 490, quota: 80 }
+                }
+            },
+            "Universitas Sriwijaya": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 660, quota: 80 },
+                    "Kedokteran Gigi": { passingGrade: 630, quota: 50 },
+                    "Farmasi": { passingGrade: 590, quota: 60 },
+                    "Teknik Elektro": { passingGrade: 560, quota: 70 },
+                    "Teknik Mesin": { passingGrade: 550, quota: 80 },
+                    "Teknik Sipil": { passingGrade: 540, quota: 100 },
+                    "Teknik Pertambangan": { passingGrade: 570, quota: 60 },
+                    "Teknik Informatika": { passingGrade: 590, quota: 50 },
+                    "Hukum": { passingGrade: 600, quota: 180 },
+                    "Psikologi": { passingGrade: 610, quota: 50 },
+                    "Akuntansi": { passingGrade: 590, quota: 100 },
+                    "Manajemen": { passingGrade: 580, quota: 120 },
+                    "Ekonomi Pembangunan": { passingGrade: 560, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 580, quota: 60 },
+                    "Administrasi Publik": { passingGrade: 550, quota: 70 },
+                    "Biologi": { passingGrade: 520, quota: 50 },
+                    "Kimia": { passingGrade: 530, quota: 40 },
+                    "Fisika": { passingGrade: 540, quota: 40 },
+                    "Matematika": { passingGrade: 550, quota: 50 },
+                    "Kesehatan Masyarakat": { passingGrade: 560, quota: 80 },
+                    "Pertanian": { passingGrade: 490, quota: 120 }
+                }
+            },
+            "Universitas Riau": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 650, quota: 70 },
+                    "Teknik Elektro": { passingGrade: 550, quota: 60 },
+                    "Teknik Mesin": { passingGrade: 540, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 530, quota: 80 },
+                    "Teknik Informatika": { passingGrade: 570, quota: 50 },
+                    "Hukum": { passingGrade: 580, quota: 150 },
+                    "Akuntansi": { passingGrade: 570, quota: 80 },
+                    "Manajemen": { passingGrade: 560, quota: 100 },
+                    "Ekonomi Pembangunan": { passingGrade: 540, quota: 70 },
+                    "Ilmu Komunikasi": { passingGrade: 560, quota: 60 },
+                    "Administrasi Publik": { passingGrade: 530, quota: 70 },
+                    "Biologi": { passingGrade: 510, quota: 50 },
+                    "Kimia": { passingGrade: 520, quota: 40 },
+                    "Matematika": { passingGrade: 530, quota: 50 },
+                    "Keperawatan": { passingGrade: 540, quota: 60 },
+                    "Pertanian": { passingGrade: 480, quota: 120 },
+                    "Perikanan": { passingGrade: 480, quota: 80 }
+                }
+            },
+            "Universitas Udayana": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 680, quota: 80 },
+                    "Kedokteran Gigi": { passingGrade: 650, quota: 50 },
+                    "Farmasi": { passingGrade: 610, quota: 60 },
+                    "Teknik Elektro": { passingGrade: 580, quota: 60 },
+                    "Teknik Mesin": { passingGrade: 570, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 560, quota: 80 },
+                    "Teknik Informatika": { passingGrade: 600, quota: 50 },
+                    "Arsitektur": { passingGrade: 590, quota: 50 },
+                    "Hukum": { passingGrade: 610, quota: 150 },
+                    "Psikologi": { passingGrade: 620, quota: 50 },
+                    "Akuntansi": { passingGrade: 600, quota: 80 },
+                    "Manajemen": { passingGrade: 590, quota: 100 },
+                    "Ekonomi Pembangunan": { passingGrade: 570, quota: 70 },
+                    "Pariwisata": { passingGrade: 600, quota: 80 },
+                    "Sastra Inggris": { passingGrade: 580, quota: 60 },
+                    "Biologi": { passingGrade: 540, quota: 50 },
+                    "Kimia": { passingGrade: 550, quota: 40 },
+                    "Fisika": { passingGrade: 560, quota: 40 },
+                    "Matematika": { passingGrade: 570, quota: 50 },
+                    "Kesehatan Masyarakat": { passingGrade: 580, quota: 70 },
+                    "Keperawatan": { passingGrade: 560, quota: 60 },
+                    "Kedokteran Hewan": { passingGrade: 600, quota: 50 },
+                    "Pertanian": { passingGrade: 510, quota: 100 },
+                    "Peternakan": { passingGrade: 500, quota: 70 }
+                }
+            },
+            "Universitas Lampung": {
+                jurusan: {
+                    "Kedokteran": { passingGrade: 640, quota: 70 },
+                    "Teknik Elektro": { passingGrade: 540, quota: 60 },
+                    "Teknik Mesin": { passingGrade: 530, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 520, quota: 80 },
+                    "Teknik Informatika": { passingGrade: 560, quota: 50 },
+                    "Hukum": { passingGrade: 570, quota: 200 },
+                    "Akuntansi": { passingGrade: 560, quota: 80 },
+                    "Manajemen": { passingGrade: 550, quota: 100 },
+                    "Ekonomi Pembangunan": { passingGrade: 530, quota: 70 },
+                    "Ilmu Komunikasi": { passingGrade: 550, quota: 60 },
+                    "Administrasi Publik": { passingGrade: 520, quota: 70 },
+                    "PGSD": { passingGrade: 540, quota: 150 },
+                    "Biologi": { passingGrade: 500, quota: 50 },
+                    "Kimia": { passingGrade: 510, quota: 40 },
+                    "Matematika": { passingGrade: 520, quota: 50 },
+                    "Pertanian": { passingGrade: 470, quota: 150 }
+                }
+            },
+            "Universitas Negeri Semarang": {
+                jurusan: {
+                    "Psikologi": { passingGrade: 610, quota: 60 },
+                    "Pendidikan Matematika": { passingGrade: 590, quota: 80 },
+                    "Pendidikan Fisika": { passingGrade: 570, quota: 60 },
+                    "Pendidikan Kimia": { passingGrade: 560, quota: 50 },
+                    "Pendidikan Biologi": { passingGrade: 560, quota: 60 },
+                    "Pendidikan Bahasa Inggris": { passingGrade: 600, quota: 100 },
+                    "Pendidikan Bahasa Indonesia": { passingGrade: 570, quota: 80 },
+                    "PGSD": { passingGrade: 580, quota: 200 },
+                    "Bimbingan Konseling": { passingGrade: 580, quota: 60 },
+                    "Manajemen": { passingGrade: 600, quota: 80 },
+                    "Akuntansi": { passingGrade: 610, quota: 70 },
+                    "Ekonomi Pembangunan": { passingGrade: 570, quota: 60 },
+                    "Teknik Informatika": { passingGrade: 620, quota: 50 },
+                    "Teknik Elektro": { passingGrade: 580, quota: 60 },
+                    "Teknik Mesin": { passingGrade: 570, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 560, quota: 80 },
+                    "Hukum": { passingGrade: 590, quota: 120 },
+                    "Ilmu Keolahragaan": { passingGrade: 540, quota: 100 }
+                }
+            },
+            "Universitas Pendidikan Indonesia": {
+                jurusan: {
+                    "Psikologi": { passingGrade: 640, quota: 80 },
+                    "Pendidikan Matematika": { passingGrade: 620, quota: 100 },
+                    "Pendidikan Fisika": { passingGrade: 600, quota: 70 },
+                    "Pendidikan Kimia": { passingGrade: 590, quota: 60 },
+                    "Pendidikan Biologi": { passingGrade: 590, quota: 70 },
+                    "Pendidikan Bahasa Inggris": { passingGrade: 630, quota: 120 },
+                    "Pendidikan Bahasa Indonesia": { passingGrade: 600, quota: 100 },
+                    "PGSD": { passingGrade: 610, quota: 250 },
+                    "Bimbingan Konseling": { passingGrade: 610, quota: 80 },
+                    "Manajemen": { passingGrade: 630, quota: 100 },
+                    "Akuntansi": { passingGrade: 640, quota: 80 },
+                    "Ilmu Komunikasi": { passingGrade: 620, quota: 70 },
+                    "Teknik Informatika": { passingGrade: 650, quota: 60 },
+                    "Teknik Elektro": { passingGrade: 610, quota: 70 },
+                    "Teknik Sipil": { passingGrade: 590, quota: 80 },
+                    "Arsitektur": { passingGrade: 600, quota: 50 },
+                    "Ilmu Keolahragaan": { passingGrade: 570, quota: 120 },
+                    "Pendidikan Seni Rupa": { passingGrade: 560, quota: 60 }
+                }
+            }
+        };
+
+        // App State
+        let appState = {
+            userName: '',
+            targetPTN: '',
+            targetJurusan: '',
+            targetScore: 0,
+            tryouts: [],
+            currentPage: 'dashboard'
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            loadState();
+            initPTNDropdowns();
+            
+            // Show splash screen for 2.5 seconds
+            setTimeout(() => {
+                document.getElementById('splashScreen').classList.add('hidden');
+                
+                if (appState.userName) {
+                    showMainApp();
+                } else {
+                    document.getElementById('loginScreen').classList.remove('hidden');
+                }
+            }, 2500);
+        });
+
+        // Load state from localStorage
+        function loadState() {
+            const saved = localStorage.getItem('utbkProgressState');
+            if (saved) {
+                appState = JSON.parse(saved);
+            }
+        }
+
+        // Save state to localStorage
+        function saveState() {
+            localStorage.setItem('utbkProgressState', JSON.stringify(appState));
+        }
+
+        // Initialize PTN dropdowns
+        function initPTNDropdowns() {
+            const ptnList = Object.keys(ptnData).sort();
+            const dropdowns = ['targetPTN', 'predPTN'];
+            
+            dropdowns.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) {
+                    ptnList.forEach(ptn => {
+                        const option = document.createElement('option');
+                        option.value = ptn;
+                        option.textContent = ptn;
+                        select.appendChild(option);
+                    });
+                }
+            });
+        }
+
+        // Update jurusan dropdown based on selected PTN
+        function updateJurusan() {
+            const ptn = document.getElementById('targetPTN').value;
+            const jurusanSelect = document.getElementById('targetJurusan');
+            jurusanSelect.innerHTML = '<option value="">Pilih jurusan</option>';
+            
+            if (ptn && ptnData[ptn]) {
+                Object.keys(ptnData[ptn].jurusan).sort().forEach(jurusan => {
+                    const option = document.createElement('option');
+                    option.value = jurusan;
+                    option.textContent = jurusan;
+                    jurusanSelect.appendChild(option);
+                });
+            }
+        }
+
+        // Update prediction jurusan dropdown
+        function updatePredJurusan() {
+            const ptn = document.getElementById('predPTN').value;
+            const jurusanSelect = document.getElementById('predJurusan');
+            jurusanSelect.innerHTML = '<option value="">Pilih jurusan</option>';
+            
+            if (ptn && ptnData[ptn]) {
+                Object.keys(ptnData[ptn].jurusan).sort().forEach(jurusan => {
+                    const option = document.createElement('option');
+                    option.value = jurusan;
+                    const pg = ptnData[ptn].jurusan[jurusan].passingGrade;
+                    option.textContent = `${jurusan} (PG: ${pg})`;
+                    jurusanSelect.appendChild(option);
+                });
+            }
+        }
+
+        // Handle login
+        function handleLogin() {
+            const name = document.getElementById('userName').value.trim();
+            if (!name) {
+                alert('Mohon masukkan nama kamu');
+                return;
+            }
+            
+            appState.userName = name;
+            saveState();
+            
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
+        }
+
+        // Handle setup
+        function handleSetup() {
+            const ptn = document.getElementById('targetPTN').value;
+            const jurusan = document.getElementById('targetJurusan').value;
+            const score = parseInt(document.getElementById('targetScore').value) || 0;
+            
+            if (!ptn || !jurusan) {
+                alert('Mohon pilih PTN dan jurusan target');
+                return;
+            }
+            
+            appState.targetPTN = ptn;
+            appState.targetJurusan = jurusan;
+            appState.targetScore = score;
+            saveState();
+            
+            document.getElementById('setupScreen').classList.add('hidden');
+            showMainApp();
+        }
+
+        // Show main app
+        function showMainApp() {
+            document.getElementById('mainApp').classList.remove('hidden');
+            updateGreeting();
+            updateCountdown();
+            updateDashboard();
+            setInterval(updateCountdown, 1000);
+        }
+
+        // Update greeting
+        function updateGreeting() {
+            const hour = new Date().getHours();
+            let greeting = 'Selamat Malam';
+            if (hour >= 5 && hour < 12) greeting = 'Selamat Pagi';
+            else if (hour >= 12 && hour < 15) greeting = 'Selamat Siang';
+            else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore';
+            
+            document.getElementById('greetingText').textContent = `${greeting}, ${appState.userName}!`;
+        }
+
+        // Update countdown
+        function updateCountdown() {
+            const utbkDate = new Date('2026-05-02T00:00:00');
+            const now = new Date();
+            const diff = utbkDate - now;
+            
+            if (diff <= 0) {
+                document.getElementById('countdownText').textContent = 'UTBK Dimulai!';
+                document.getElementById('sidebarCountdown').textContent = 'UTBK Dimulai!';
+                return;
+            }
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            const countdownText = `${days}h ${hours}j ${minutes}m ${seconds}d`;
+            document.getElementById('countdownText').textContent = countdownText;
+            document.getElementById('sidebarCountdown').textContent = `${days} hari lagi`;
+        }
+
+        // Update dashboard
+        function updateDashboard() {
+            // Stats
+            document.getElementById('totalTryout').textContent = appState.tryouts.length;
+            
+            if (appState.tryouts.length > 0) {
+                const avgScores = appState.tryouts.map(t => {
+                    const scores = [t.PU, t.PPU, t.PBM, t.PK, t.LBI, t.LBE, t.PM].filter(s => s > 0);
+                    return scores.reduce((a, b) => a + b, 0) / scores.length;
+                });
+                
+                const overallAvg = Math.round(avgScores.reduce((a, b) => a + b, 0) / avgScores.length);
+                const highest = Math.round(Math.max(...avgScores));
+                
+                document.getElementById('avgScore').textContent = overallAvg;
+                document.getElementById('highestScore').textContent = highest;
+                
+                // Trend
+                if (avgScores.length >= 2) {
+                    const lastTwo = avgScores.slice(-2);
+                    const trend = lastTwo[1] - lastTwo[0];
+                    document.getElementById('progressTrend').textContent = trend >= 0 ? `+${Math.round(trend)}` : Math.round(trend);
+                } else {
+                    document.getElementById('progressTrend').textContent = '-';
+                }
+                
+                // Update chart
+                updateChart();
+                
+                // Update subtest cards with latest scores
+                const latest = appState.tryouts[appState.tryouts.length - 1];
+                const subtests = ['PU', 'PPU', 'PBM', 'PK', 'LBI', 'LBE', 'PM'];
+                const cards = document.querySelectorAll('#subtestCards .subtest-card');
+                subtests.forEach((sub, i) => {
+                    if (cards[i]) {
+                        const scoreEl = cards[i].querySelector('.text-xl');
+                        if (scoreEl) scoreEl.textContent = latest[sub] || '-';
+                    }
+                });
+                
+                // Calculate and update prediction
+                updatePrediction(overallAvg);
+                
+                // Update analysis
+                updateAnalysis();
+            } else {
+                document.getElementById('avgScore').textContent = '-';
+                document.getElementById('highestScore').textContent = '-';
+                document.getElementById('progressTrend').textContent = '-';
+            }
+            
+            // Update target display
+            document.getElementById('targetJurusanDisplay').textContent = appState.targetJurusan || '-';
+            document.getElementById('targetPTNDisplay').textContent = appState.targetPTN || '-';
+            
+            // Update tryout history
+            updateTryoutHistory();
+        }
+
+        // Update chart
+        function updateChart() {
+            const ctx = document.getElementById('trendChart');
+            if (!ctx) return;
+            
+            const tryouts = appState.tryouts.slice(-5);
+            const labels = tryouts.map((t, i) => t.name || `TO ${i + 1}`);
+            const data = tryouts.map(t => {
+                const scores = [t.PU, t.PPU, t.PBM, t.PK, t.LBI, t.LBE, t.PM].filter(s => s > 0);
+                return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+            });
+            
+            // Destroy existing chart if exists
+            if (window.trendChartInstance) {
+                window.trendChartInstance.destroy();
+            }
+            
+            window.trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Rata-rata Skor',
+                        data: data,
+                        borderColor: '#e34d6f',
+                        backgroundColor: 'rgba(227, 77, 111, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#e34d6f',
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: Math.max(0, Math.min(...data) - 50),
+                            max: Math.min(1000, Math.max(...data) + 50),
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update prediction on dashboard
+        function updatePrediction(currentAvg) {
+            if (!appState.targetPTN || !appState.targetJurusan) return;
+            
+            const jurusanData = ptnData[appState.targetPTN]?.jurusan[appState.targetJurusan];
+            if (!jurusanData) return;
+            
+            const passingGrade = jurusanData.passingGrade;
+            const chance = calculateChance(currentAvg, passingGrade);
+            
+            // Update progress ring
+            const circle = document.getElementById('progressCircle');
+            const circumference = 327;
+            const offset = circumference - (chance / 100 * circumference);
+            circle.style.strokeDashoffset = offset;
+            
+            document.getElementById('chancePercent').textContent = `${chance}%`;
+            
+            // Gap analysis
+            const gap = passingGrade - currentAvg;
+            if (gap > 0) {
+                document.getElementById('gapScore').textContent = `${Math.round(gap)} poin lagi`;
+                document.getElementById('gapMessage').textContent = `Tingkatkan ${Math.round(gap)} poin untuk mencapai passing grade`;
+                const progress = Math.min(100, (currentAvg / passingGrade) * 100);
+                document.getElementById('gapProgressBar').style.width = `${progress}%`;
+            } else {
+                document.getElementById('gapScore').textContent = 'Target tercapai!';
+                document.getElementById('gapMessage').textContent = 'Pertahankan dan tingkatkan skormu!';
+                document.getElementById('gapProgressBar').style.width = '100%';
+            }
+        }
+
+        // Calculate chance percentage
+        function calculateChance(score, passingGrade) {
+            if (score >= passingGrade + 50) return 95;
+            if (score >= passingGrade + 30) return 85;
+            if (score >= passingGrade + 10) return 75;
+            if (score >= passingGrade) return 65;
+            if (score >= passingGrade - 20) return 50;
+            if (score >= passingGrade - 40) return 35;
+            if (score >= passingGrade - 60) return 20;
+            if (score >= passingGrade - 80) return 10;
+            return 5;
+        }
+
+        // Update analysis page
+        function updateAnalysis() {
+            if (appState.tryouts.length === 0) return;
+            
+            const latest = appState.tryouts[appState.tryouts.length - 1];
+            const subtests = [
+                { key: 'PU', name: 'Penalaran Umum', color: 'primary' },
+                { key: 'PPU', name: 'Pengetahuan & Pemahaman Umum', color: 'rose' },
+                { key: 'PBM', name: 'Pemahaman Bacaan & Menulis', color: 'neutral' },
+                { key: 'PK', name: 'Pengetahuan Kuantitatif', color: 'slate' },
+                { key: 'LBI', name: 'Literasi Bahasa Indonesia', color: 'primary' },
+                { key: 'LBE', name: 'Literasi Bahasa Inggris', color: 'rose' },
+                { key: 'PM', name: 'Penalaran Matematika', color: 'neutral' }
+            ];
+            
+            const analysisContainer = document.getElementById('analysisDetails');
+            analysisContainer.innerHTML = '';
+            
+            // Sort subtests by score (lowest first)
+            const sortedSubtests = subtests.map(s => ({
+                ...s,
+                score: latest[s.key] || 0
+            })).sort((a, b) => a.score - b.score);
+            
+            sortedSubtests.forEach(subtest => {
+                const score = subtest.score;
+                const percentage = Math.min(100, (score / 1000) * 100);
+                
+                analysisContainer.innerHTML += `
+                    <div class="flex items-center gap-4">
+                        <div class="w-40 flex-shrink-0">
+                            <p class="text-sm font-medium text-slate-800">${subtest.name}</p>
+                        </div>
+                        <div class="flex-1">
+                            <div class="w-full bg-rose-100 rounded-full h-3">
+                                <div class="bg-${subtest.color}-500 h-3 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                        <div class="w-16 text-right">
+                            <span class="font-semibold text-slate-800">${score}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // Study recommendations
+            const recommendations = document.getElementById('studyRecommendations');
+            const weakSubtests = sortedSubtests.slice(0, 3);
+            
+            recommendations.innerHTML = `
+                <div class="space-y-3">
+                    <p class="text-sm text-slate-600 mb-4">Berdasarkan analisis nilai, fokuskan belajar pada subtest berikut:</p>
+                    ${weakSubtests.map((s, i) => `
+                        <div class="flex items-center gap-3 p-3 rounded-xl bg-rose-50">
+                            <div class="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center font-bold text-sm">${i + 1}</div>
+                            <div>
+                                <p class="font-medium text-slate-800">${s.name}</p>
+                                <p class="text-xs text-neutral-500">Skor saat ini: ${s.score}</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Calculate prediction
+        function calculatePrediction() {
+            const ptn = document.getElementById('predPTN').value;
+            const jurusan = document.getElementById('predJurusan').value;
+            const score = parseInt(document.getElementById('predScore').value) || 0;
+            
+            if (!ptn || !jurusan || !score) {
+                alert('Mohon lengkapi semua data');
+                return;
+            }
+            
+            const jurusanData = ptnData[ptn]?.jurusan[jurusan];
+            if (!jurusanData) {
+                alert('Data jurusan tidak ditemukan');
+                return;
+            }
+            
+            const passingGrade = jurusanData.passingGrade;
+            const chance = calculateChance(score, passingGrade);
+            const gap = passingGrade - score;
+            
+            // Show result
+            document.getElementById('predictionResult').classList.remove('hidden');
+            document.getElementById('predResultTitle').textContent = `${jurusan} - ${ptn}`;
+            document.getElementById('predChancePercent').textContent = `${chance}%`;
+            
+            // Update ring
+            const circle = document.getElementById('predProgressCircle');
+            const circumference = 327;
+            const offset = circumference - (chance / 100 * circumference);
+            circle.style.strokeDashoffset = offset;
+            
+            // Message
+            let message = '';
+            if (chance >= 75) message = 'Peluang sangat baik! Pertahankan dan tingkatkan terus!';
+            else if (chance >= 50) message = 'Peluang cukup baik. Terus tingkatkan nilaimu!';
+            else if (chance >= 25) message = 'Masih perlu usaha lebih. Jangan menyerah!';
+            else message = 'Perlu peningkatan signifikan. Fokus dan semangat!';
+            
+            document.getElementById('predMessage').textContent = message;
+            
+            // Gap analysis
+            const gapAnalysis = document.getElementById('predGapAnalysis');
+            if (gap > 0) {
+                gapAnalysis.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-neutral-500">Passing Grade ${ptn}</span>
+                        <span class="font-semibold text-slate-800">${passingGrade}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-neutral-500">Nilai Prediksi Kamu</span>
+                        <span class="font-semibold text-slate-800">${score}</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-rose-100">
+                        <span class="text-sm font-medium text-primary-600">Gap yang Harus Dikejar</span>
+                        <span class="font-bold text-primary-600">${gap} poin</span>
+                    </div>
+                    <div class="mt-3 p-3 bg-rose-50 rounded-xl">
+                        <p class="text-sm text-slate-600">Tips: Tingkatkan sekitar ${Math.ceil(gap / 7)} poin per subtest untuk mencapai target!</p>
+                    </div>
+                `;
+            } else {
+                gapAnalysis.innerHTML = `
+                    <div class="p-4 bg-green-50 rounded-xl text-center">
+                        <p class="text-green-600 font-semibold">Nilai prediksi sudah melampaui passing grade!</p>
+                        <p class="text-sm text-green-500 mt-1">Pertahankan dan terus tingkatkan untuk mengamankan posisimu.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Save tryout
+        function saveTryout() {
+            const name = document.getElementById('tryoutName').value.trim();
+            const date = document.getElementById('tryoutDate').value;
+            
+            if (!name || !date) {
+                alert('Mohon isi nama try out dan tanggal');
+                return;
+            }
+            
+            const tryout = {
+                id: Date.now(),
+                name: name,
+                date: date,
+                PU: parseInt(document.getElementById('scorePU').value) || 0,
+                PPU: parseInt(document.getElementById('scorePPU').value) || 0,
+                PBM: parseInt(document.getElementById('scorePBM').value) || 0,
+                PK: parseInt(document.getElementById('scorePK').value) || 0,
+                LBI: parseInt(document.getElementById('scoreLBI').value) || 0,
+                LBE: parseInt(document.getElementById('scoreLBE').value) || 0,
+                PM: parseInt(document.getElementById('scorePM').value) || 0
+            };
+            
+            appState.tryouts.push(tryout);
+            saveState();
+            
+            // Clear form
+            document.getElementById('tryoutName').value = '';
+            document.getElementById('tryoutDate').value = '';
+            document.getElementById('scorePU').value = '';
+            document.getElementById('scorePPU').value = '';
+            document.getElementById('scorePBM').value = '';
+            document.getElementById('scorePK').value = '';
+            document.getElementById('scoreLBI').value = '';
+            document.getElementById('scoreLBE').value = '';
+            document.getElementById('scorePM').value = '';
+            
+            updateDashboard();
+            alert('Try out berhasil disimpan!');
+        }
+
+        // Update tryout history
+        function updateTryoutHistory() {
+            const container = document.getElementById('tryoutHistory');
+            
+            if (appState.tryouts.length === 0) {
+                container.innerHTML = '<p class="text-neutral-500 text-center py-8">Belum ada riwayat try out.</p>';
+                return;
+            }
+            
+            container.innerHTML = appState.tryouts.slice().reverse().map(tryout => {
+                const scores = [tryout.PU, tryout.PPU, tryout.PBM, tryout.PK, tryout.LBI, tryout.LBE, tryout.PM].filter(s => s > 0);
+                const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+                
+                return `
+                    <div class="flex items-center justify-between p-4 bg-rose-50 rounded-xl">
+                        <div>
+                            <p class="font-medium text-slate-800">${tryout.name}</p>
+                            <p class="text-sm text-neutral-500">${new Date(tryout.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xl font-bold text-primary-600">${avg}</p>
+                            <p class="text-xs text-neutral-500">Rata-rata</p>
+                        </div>
+                        <button onclick="deleteTryout(${tryout.id})" class="ml-4 text-neutral-400 hover:text-red-500">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Delete tryout
+        function deleteTryout(id) {
+            if (!confirm('Yakin ingin menghapus try out ini?')) return;
+            
+            appState.tryouts = appState.tryouts.filter(t => t.id !== id);
+            saveState();
+            updateDashboard();
+        }
+
+        // Show page
+        function showPage(page) {
+            appState.currentPage = page;
+            
+            // Hide all pages
+            document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+            
+            // Show selected page
+            document.getElementById(`${page}Page`).classList.remove('hidden');
+            
+            // Update sidebar active state
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.page === page) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // Update mobile nav
+            document.querySelectorAll('.mobile-nav a').forEach(item => {
+                item.classList.remove('text-primary-500');
+                if (item.dataset.page === page) {
+                    item.classList.add('text-primary-500');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
